@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class LoginRequest(BaseModel):
@@ -36,11 +36,11 @@ class CompanyOut(BaseModel):
 
 
 class JobCreate(BaseModel):
-    role_title: str
-    description: str = ""
-    package_lpa: float = 0.0
-    min_cgpa: float = 0.0
-    max_backlogs: int = 0
+    role_title: str = Field(..., min_length=1, max_length=150)
+    description: str = Field(default="", max_length=2000)
+    package_lpa: float = Field(default=0.0, ge=0.0, le=500.0)
+    min_cgpa: float = Field(default=0.0, ge=0.0, le=10.0)
+    max_backlogs: int = Field(default=0, ge=0, le=50)
 
 
 class JobOut(BaseModel):
@@ -74,7 +74,7 @@ class InterviewResultRequest(BaseModel):
 
 class OfferCreate(BaseModel):
     application_id: int
-    package_lpa: float
+    package_lpa: float = Field(..., gt=0.0, le=500.0)
 
 
 class OfferRespondRequest(BaseModel):

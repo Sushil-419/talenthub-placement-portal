@@ -38,6 +38,11 @@ class PlacementService:
             raise HTTPException(status_code=404, detail="Application not found")
         if status not in ("SHORTLISTED", "REJECTED"):
             raise HTTPException(status_code=400, detail="Invalid status")
+        if application.status != "APPLIED":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot change status from {application.status} to {status}",
+            )
         application.status = status
         return await ApplicationRepository.save(db, application)
 
@@ -46,6 +51,11 @@ class PlacementService:
         application = await ApplicationRepository.get(db, application_id)
         if not application:
             raise HTTPException(status_code=404, detail="Application not found")
+        if application.status not in ("SHORTLISTED", "INTERVIEW_SCHEDULED"):
+            raise HTTPException(
+                status_code=400,
+                detail="Application must be shortlisted before scheduling an interview",
+            )
 
         existing = await InterviewRepository.get_by_application(db, application_id)
         if existing:
@@ -77,6 +87,16 @@ class PlacementService:
         application = await ApplicationRepository.get(db, application_id)
         if not application:
             raise HTTPException(status_code=404, detail="Application not found")
+        if application.status != "INTERVIEW_SCHEDULED":
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot issue offer without a completed interview stage",
+            )
+        if not application.interview or application.interview.result != "PASS":
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot issue offer unless interview result is PASS",
+            )
 
         existing = await OfferRepository.get_by_application(db, application_id)
         if existing:
@@ -98,6 +118,8 @@ class PlacementService:
         offer = await OfferRepository.get_by_application(db, application_id)
         if not offer:
             raise HTTPException(status_code=404, detail="No offer found for this application")
+        if offer.status != "ISSUED" or application.status != "OFFERED":
+            raise HTTPException(status_code=400, detail="Offer has already been responded to")
 
         offer.status = "ACCEPTED" if accept else "DECLINED"
         application.status = "ACCEPTED" if accept else "DECLINED"

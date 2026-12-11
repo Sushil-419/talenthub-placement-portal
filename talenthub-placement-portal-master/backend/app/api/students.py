@@ -11,7 +11,7 @@ router = APIRouter(prefix="/students", tags=["students"])
 
 @router.get("", response_model=list[StudentOut])
 async def list_students(
-    db: AsyncSession = Depends(get_db), _=Depends(require_role("COORDINATOR", "COMPANY"))
+    db: AsyncSession = Depends(get_db), _=Depends(require_role("COORDINATOR"))
 ):
     return await StudentRepository.list_all(db)
 

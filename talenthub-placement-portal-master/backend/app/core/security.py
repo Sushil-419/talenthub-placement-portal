@@ -1,11 +1,14 @@
+import os
+import secrets
 from datetime import datetime, timedelta, timezone
 
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
 from passlib.context import CryptContext
 
-SECRET_KEY = "talenthub-dev-secret-key-change-in-production"
+# Load signing secret from environment; generate an ephemeral CSPRNG secret for local dev
+SECRET_KEY = os.getenv("TALENTHUB_SECRET_KEY") or secrets.token_urlsafe(32)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 12
 
@@ -35,9 +38,14 @@ def decode_access_token(token: str) -> dict:
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+            options={"require": ["exp", "sub"]},
+        )
         return payload
-    except JWTError:
+    except jwt.PyJWTError:
         raise credentials_exception
 
 
